@@ -428,6 +428,21 @@ table.standings td { font-weight: 600; }
 .archive-item .win-label { font-weight: 800; color: var(--text); margin-right: 2px; }
 .archive-item .win-av { width: 24px; height: 24px; border-radius: 50%; vertical-align: middle; }
 .archive-item .win-name { font-weight: 700; color: var(--text); }
+.answers-toggle {
+  display: block; width: 100%; margin-top: 10px; padding: 8px 0 2px;
+  background: none; border: none; border-top: 1px solid var(--border);
+  color: var(--blue-light); font: inherit; font-weight: 800; font-size: 0.95rem;
+  text-align: left; cursor: pointer;
+}
+.answers-panel { margin-top: 6px; }
+.ans-row {
+  display: flex; align-items: baseline; gap: 6px;
+  padding: 4px 0; border-bottom: 1px dashed var(--border); font-size: 0.92rem;
+}
+.ans-row:last-child { border-bottom: none; }
+.ans-rank { font-weight: 800; color: var(--blue-light); min-width: 26px; }
+.ans-name { color: var(--text); flex: 1; }
+.ans-val { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
 
 footer { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--border); text-align: center; font-size: 0.85rem; color: var(--muted); }
 footer a { color: var(--muted); }
