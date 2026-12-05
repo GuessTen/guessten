@@ -1155,6 +1155,27 @@
         }
       }
       div.innerHTML = `<div class="d">#${puzzleNumber} · ${iso}</div><div class="t">${escapeHtml(cat.title)}</div>${winnerHtml}`;
+      // Answers dropdown: the day's actual top 10. This loop only covers
+      // past days (i < dayIdx), never today, so a live quiz can't leak.
+      const top10 = (cat.items || []).filter(it => it.rank >= 1 && it.rank <= 10)
+        .sort((a, b) => a.rank - b.rank);
+      if (top10.length) {
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'answers-toggle';
+        toggle.textContent = '▸ Answers';
+        const panel = document.createElement('div');
+        panel.className = 'answers-panel hidden';
+        panel.innerHTML = top10.map(it =>
+          `<div class="ans-row"><span class="ans-rank">${it.rank}.</span><span class="ans-name">${escapeHtml(it.name)}</span><span class="ans-val">${escapeHtml(it.value || '')}</span></div>`
+        ).join('');
+        toggle.addEventListener('click', () => {
+          const nowHidden = panel.classList.toggle('hidden');
+          toggle.textContent = nowHidden ? '▸ Answers' : '▾ Answers';
+        });
+        div.appendChild(toggle);
+        div.appendChild(panel);
+      }
       list.appendChild(div);
       shown++;
     }
