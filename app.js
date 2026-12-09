@@ -3,6 +3,10 @@
   'use strict';
 
   const ROSTER = ['Jake', 'Kevin', 'Alex', 'Joey'];
+  // Display-only name tags (league roasts). Internal names stay untouched,
+  // so scores, avatars and saved progress are unaffected.
+  const NAME_TAGS = { Kevin: ' (fishless)' };
+  const disp = n => n + (NAME_TAGS[n] || '');
   const EPOCH_ISO = '2026-10-16'; // Category rotation start (America/Chicago)
   const QUIZ_EPOCH_ISO = '2026-10-17'; // Official Quiz 1 (trial day Oct 16 wiped)
   const MAX_GUESSES = 15;
@@ -156,8 +160,8 @@
     ROSTER.forEach(n => {
       const b = document.createElement('button');
       b.className = 'name-option';
-      b.innerHTML = `<img src="avatars/${n.toLowerCase()}.webp?v=202611230436" alt="${n}" class="avatar-pick" /><span>${n}</span>`;
-      b.onclick = () => { pendingName = n; $('confirm-name').textContent = n; $('name-confirm').classList.remove('hidden'); };
+      b.innerHTML = `<img src="avatars/${n.toLowerCase()}.webp?v=202611230436" alt="${n}" class="avatar-pick" /><span>${disp(n)}</span>`;
+      b.onclick = () => { pendingName = n; $('confirm-name').textContent = disp(n); $('name-confirm').classList.remove('hidden'); };
       opts.appendChild(b);
     });
   }
@@ -448,7 +452,7 @@
     const fa = $('finish-area');
     fa.classList.remove('hidden');
     $('finish-title').textContent = wasRevealed ? 'Answers revealed' : (score() === 10 ? 'Perfect 10!' : 'Puzzle complete');
-    $('finish-score').textContent = `${player}: ${score()}/10${wasRevealed ? ' (revealed)' : ''}`;
+    $('finish-score').textContent = `${disp(player)}: ${score()}/10${wasRevealed ? ' (revealed)' : ''}`;
     $('finish-grid').textContent = gridText();
     renderRecap(wasRevealed);
     // host is silent — a perfect 10 still gets confetti
@@ -565,7 +569,7 @@
   }
 
   function resultBlock() {
-    return `Guessten #${puzzle.puzzleNumber} — ${puzzle.cat.title}\n${player}: ${score()}/10${revealed ? ' (revealed)' : ''}\n${gridText50()}\nhttps://guessten.github.io/guessten/`;
+    return `Guessten #${puzzle.puzzleNumber} — ${puzzle.cat.title}\n${disp(player)}: ${score()}/10${revealed ? ' (revealed)' : ''}\n${gridText50()}\nhttps://guessten.github.io/guessten/`;
   }
 
   // The ONE finish-screen button: copies the result AND submits the score
@@ -747,7 +751,7 @@
         const isTie = isWinner && winners.length > 1;
         const isLoser = sorted.length > 1 && r === sorted[sorted.length - 1] && !isWinner;
         const hat = isTie ? '<span class="avatar-hat">🤝</span>' : isWinner ? '<span class="avatar-hat">👑</span>' : isLoser ? '<span class="avatar-hat">🤡</span>' : '';
-        div.innerHTML = `<span class="who"><span class="avatar-wrap"><img src="avatars/${name.toLowerCase()}.webp?v=202611230436" alt="${escapeHtml(name)}" class="avatar-score" />${hat}</span>${escapeHtml(name)}${r.revealed ? ' (revealed)' : ''}</span>
+        div.innerHTML = `<span class="who"><span class="avatar-wrap"><img src="avatars/${name.toLowerCase()}.webp?v=202611230436" alt="${escapeHtml(name)}" class="avatar-score" />${hat}</span>${escapeHtml(disp(name))}${r.revealed ? ' (revealed)' : ''}</span>
           <span><span class="sc">${r.score}/10</span> <span class="sub">${r.guesses_used} guesses</span></span>`;
         board.appendChild(div);
       }
@@ -755,7 +759,7 @@
       if (missing.length) {
         const p = document.createElement('p');
         p.className = 'muted';
-        p.textContent = 'Still to play: ' + missing.join(', ');
+        p.textContent = 'Still to play: ' + missing.map(disp).join(', ');
         board.appendChild(p);
       }
     });
@@ -813,7 +817,7 @@
     let html = '<table class="standings"><tr><th>Player</th><th>W</th><th>L</th><th>T</th></tr>';
     for (const n of sorted) {
       const t = table[n];
-      html += `<tr><td><span class="avatar-wrap"><img src="avatars/${n.toLowerCase()}.webp?v=202611230436" alt="${n}" class="avatar-score" /></span><strong>${n}</strong></td><td>${t.wins}</td><td>${t.losses}</td><td>${t.ties}</td></tr>`;
+      html += `<tr><td><span class="avatar-wrap"><img src="avatars/${n.toLowerCase()}.webp?v=202611230436" alt="${n}" class="avatar-score" /></span><strong>${disp(n)}</strong></td><td>${t.wins}</td><td>${t.losses}</td><td>${t.ties}</td></tr>`;
     }
     sb.innerHTML = html + '</table><p class="muted">Season ' + curSeason.number + ' · A day counts once all four have played. First to 10 wins closes the season.</p>';
 
@@ -822,17 +826,17 @@
     for (const n of ROSTER) {
       const s = streaks[n];
       const label = !s.type ? '—' : (s.type === 'W' ? `🔥 W${s.count}` : `❄ L${s.count}`);
-      sh += `<tr><td><strong>${n}</strong></td><td>${label}</td></tr>`;
+      sh += `<tr><td><strong>${disp(n)}</strong></td><td>${label}</td></tr>`;
     }
     stb.innerHTML = sh + '</table>';
 
     // Head-to-head records
     const h2h = window.DTDB.computeHeadToHead(scores);
     let hh = '<h3>Head-to-Head</h3><table class="standings h2h"><tr><th></th>';
-    for (const n of ROSTER) hh += `<th>${n}</th>`;
+    for (const n of ROSTER) hh += `<th>${disp(n)}</th>`;
     hh += '</tr>';
     for (const a of ROSTER) {
-      hh += `<tr><td><strong>${a}</strong></td>`;
+      hh += `<tr><td><strong>${disp(a)}</strong></td>`;
       for (const b of ROSTER) {
         if (a === b) hh += '<td class="muted">—</td>';
         else {
@@ -851,9 +855,9 @@
     for (const n of ROSTER) {
       const s = streaks[n];
       if (s.type === 'W' && s.count >= 3) {
-        callouts.push({ emoji: '🔥', text: `${n} has won ${s.count} straight — can anyone stop them?` });
+        callouts.push({ emoji: '🔥', text: `${disp(n)} has won ${s.count} straight — can anyone stop them?` });
       } else if (s.type === 'L' && s.count >= 3) {
-        callouts.push({ emoji: '🧊', text: `${n} has lost ${s.count} in a row… rough.` });
+        callouts.push({ emoji: '🧊', text: `${disp(n)} has lost ${s.count} in a row… rough.` });
       }
     }
     // Close head-to-head rivalries (within 1 game, min 3 games played)
@@ -863,10 +867,10 @@
         const r = h2h[a][b];
         const total = r.w + r.l + r.t;
         if (total >= 3 && Math.abs(r.w - r.l) <= 1) {
-          callouts.push({ emoji: '⚔️', text: `${a} vs ${b} is dead even at ${r.w}-${r.l}${r.t ? '-' + r.t : ''}` });
+          callouts.push({ emoji: '⚔️', text: `${disp(a)} vs ${disp(b)} is dead even at ${r.w}-${r.l}${r.t ? '-' + r.t : ''}` });
         } else if (total >= 3 && (r.w === 0 || r.l === 0) && Math.max(r.w, r.l) >= 3) {
           const dom = r.w > r.l ? a : b, sub = r.w > r.l ? b : a;
-          callouts.push({ emoji: '💀', text: `${dom} owns ${sub} (${Math.max(r.w, r.l)}-${Math.min(r.w, r.l)})` });
+          callouts.push({ emoji: '💀', text: `${disp(dom)} owns ${disp(sub)} (${Math.max(r.w, r.l)}-${Math.min(r.w, r.l)})` });
         }
       }
     }
@@ -875,9 +879,9 @@
       const lead = table[sorted[0]], second = table[sorted[1]];
       const gap = lead.wins - second.wins;
       if (gap >= 2) {
-        callouts.push({ emoji: '👑', text: `${sorted[0]} leads by ${gap} wins — ${10 - lead.wins} to go` });
+        callouts.push({ emoji: '👑', text: `${disp(sorted[0])} leads by ${gap} wins — ${10 - lead.wins} to go` });
       } else if (gap === 0 && lead.wins > 0) {
-        callouts.push({ emoji: '🤝', text: `${sorted[0]} and ${sorted[1]} are tied at ${lead.wins} wins!` });
+        callouts.push({ emoji: '🤝', text: `${disp(sorted[0])} and ${disp(sorted[1])} are tied at ${lead.wins} wins!` });
       }
     }
     if (callouts.length) {
@@ -908,10 +912,10 @@
         const t = s.table;
         const order = ROSTER.slice().sort((a, b) =>
           t[b].wins - t[a].wins || t[b].ties - t[a].ties || t[b].totalScore - t[a].totalScore);
-        sh2 += `<h3>Season ${s.number} · 👑 ${s.champion} · ${s.startDay} – ${s.endDay}</h3>`;
+        sh2 += `<h3>Season ${s.number} · 👑 ${disp(s.champion)} · ${s.startDay} – ${s.endDay}</h3>`;
         sh2 += '<table class="standings"><tr><th>Player</th><th>W</th><th>L</th><th>T</th><th>Pts</th></tr>';
         for (const n of order) {
-          sh2 += `<tr><td><strong>${n}</strong>${n === s.champion ? ' 🥇' : ''}</td><td>${t[n].wins}</td><td>${t[n].losses}</td><td>${t[n].ties}</td><td>${t[n].totalScore}</td></tr>`;
+          sh2 += `<tr><td><strong>${disp(n)}</strong>${n === s.champion ? ' 🥇' : ''}</td><td>${t[n].wins}</td><td>${t[n].losses}</td><td>${t[n].ties}</td><td>${t[n].totalScore}</td></tr>`;
         }
         sh2 += '</table>';
       }
@@ -927,7 +931,7 @@
     ROSTER.forEach(n => {
       const b = document.createElement('button');
       b.className = 'stats-pick' + ((statsPlayer || player) === n ? ' active' : '');
-      b.innerHTML = `<img src="avatars/${n.toLowerCase()}.webp?v=202611230436" alt="${n}" class="avatar-inline" /> ${n}`;
+      b.innerHTML = `<img src="avatars/${n.toLowerCase()}.webp?v=202611230436" alt="${n}" class="avatar-inline" /> ${disp(n)}`;
       b.onclick = () => { statsPlayer = n; renderStats(); };
       el.appendChild(b);
     });
@@ -952,7 +956,7 @@
     }
     const mine = scores.filter(s => s.player_id === targetId).sort((a, b) => a.day < b.day ? -1 : 1);
     if (!mine.length) {
-      board.innerHTML = `<p class="muted">No games yet for ${target}.</p>`;
+      board.innerHTML = `<p class="muted">No games yet for ${disp(target)}.</p>`;
       return;
     }
 
@@ -1040,7 +1044,7 @@
       <div class="stats-hero">
         <img src="avatars/${target.toLowerCase()}.webp?v=202611230436" alt="${target}" class="stats-avatar" />
         <div>
-          <h3>${target}</h3>
+          <h3>${disp(target)}</h3>
           <p class="muted">${mine.length} games · ${t.wins}W-${t.losses}L-${t.ties}T</p>
         </div>
       </div>
@@ -1094,7 +1098,7 @@
         <div class="stats-hero">
           <img src="avatars/${name.toLowerCase()}.webp?v=202611230436" alt="${name}" class="stats-avatar" />
           <div>
-            <h3>${name}${name === 'Jake' ? ' 👑' : ''}</h3>
+            <h3>${disp(name)}${name === 'Jake' ? ' 👑' : ''}</h3>
             <p class="muted">${games} games</p>
           </div>
         </div>
@@ -1149,7 +1153,7 @@
           const emoji = verdict.tied ? '🤝' : '👑';
           const people = winners.map(pid => {
             const name = order.find(n => n.toLowerCase() === pid) || pid;
-            return `<img class="win-av" src="avatars/${pid}.webp?v=202611230436" alt="${escapeHtml(name)}"><span class="win-name">${escapeHtml(name)}</span>`;
+            return `<img class="win-av" src="avatars/${pid}.webp?v=202611230436" alt="${escapeHtml(name)}"><span class="win-name">${escapeHtml(disp(name))}</span>`;
           }).join(' ');
           winnerHtml = `<div class="w"><span class="win-label">${label}</span> ${people} <span class="win-emoji">${emoji}</span></div>`;
         }
@@ -1191,7 +1195,7 @@
   function updateBadge() {
     if (player) {
       $('player-badge').classList.remove('hidden');
-      $('player-name').textContent = player;
+      $('player-name').textContent = disp(player);
       const av = $('player-avatar');
       av.src = `avatars/${player.toLowerCase()}.webp?v=202611230436`;
       av.alt = player;
@@ -1338,7 +1342,7 @@
       const fa = $('finish-area');
       fa.classList.remove('hidden');
       $('finish-title').textContent = revealed ? 'Answers revealed' : 'Puzzle complete';
-      $('finish-score').textContent = `${player}: ${score()}/10${revealed ? ' (revealed)' : ''}`;
+      $('finish-score').textContent = `${disp(player)}: ${score()}/10${revealed ? ' (revealed)' : ''}`;
       $('finish-grid').textContent = gridText();
       renderRecap(revealed);
       resetSubmitUI();
@@ -1355,7 +1359,7 @@
     const fa = $('finish-area');
     fa.classList.remove('hidden');
     $('finish-title').textContent = 'Already submitted';
-    $('finish-score').textContent = `${player}: ${row.score}/10${row.revealed ? ' (revealed)' : ''}`;
+    $('finish-score').textContent = `${disp(player)}: ${row.score}/10${row.revealed ? ' (revealed)' : ''}`;
     // Only show the grid if we have guess data; otherwise it's misleading
     const hasGuessData = Object.keys(guessed).length > 0;
     if (hasGuessData) {
