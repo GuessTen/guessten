@@ -5,7 +5,7 @@
   const ROSTER = ['Jake', 'Kevin', 'Alex', 'Joey'];
   // Display-only name tags (league roasts). Internal names stay untouched,
   // so scores, avatars and saved progress are unaffected.
-  const NAME_TAGS = { Kevin: ' (fishless)' };
+  const NAME_TAGS = { Kevin: ' the Fishless' };
   const disp = n => n + (NAME_TAGS[n] || '');
   const EPOCH_ISO = '2026-10-16'; // Category rotation start (America/Chicago)
   const QUIZ_EPOCH_ISO = '2026-10-17'; // Official Quiz 1 (trial day Oct 16 wiped)
