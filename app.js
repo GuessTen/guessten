@@ -9,12 +9,12 @@
   const disp = n => n + (NAME_TAGS[n] || '');
 
   // ---------- Holiday mode (date-gated, America/Chicago) ----------
-  // Christmas: Dec 10-25. New Year: Dec 26-Jan 1. Normal otherwise.
+  // Christmas: Dec 10-25 (the big one). New Year: Dec 31-Jan 1. Normal otherwise.
   // Turns itself on and off every year; game data is never touched.
   function holidayModeFor(iso) {
     const m = +iso.slice(5, 7), d = +iso.slice(8, 10);
     if (m === 12 && d >= 10 && d <= 25) return 'xmas';
-    if ((m === 12 && d >= 26) || (m === 1 && d === 1)) return 'ny';
+    if ((m === 12 && d === 31) || (m === 1 && d === 1)) return 'ny';
     return '';
   }
   const HOLIDAY = holidayModeFor(chicagoTodayISO());
