@@ -7,6 +7,88 @@
   // so scores, avatars and saved progress are unaffected.
   const NAME_TAGS = { Kevin: ' the Fishless' };
   const disp = n => n + (NAME_TAGS[n] || '');
+
+  // ---------- Holiday mode (date-gated, America/Chicago) ----------
+  // Christmas: Dec 10-25. New Year: Dec 26-Jan 1. Normal otherwise.
+  // Turns itself on and off every year; game data is never touched.
+  function holidayModeFor(iso) {
+    const m = +iso.slice(5, 7), d = +iso.slice(8, 10);
+    if (m === 12 && d >= 10 && d <= 25) return 'xmas';
+    if ((m === 12 && d >= 26) || (m === 1 && d === 1)) return 'ny';
+    return '';
+  }
+  const HOLIDAY = holidayModeFor(chicagoTodayISO());
+  function avatarSrc(name) {
+    const base = String(name).toLowerCase();
+    return 'avatars/' + base + (HOLIDAY ? '-' + HOLIDAY : '') + '.webp?v=202611230436';
+  }
+  function setupHolidayDecor() {
+    if (!HOLIDAY) return;
+    document.body.classList.add('holiday-' + HOLIDAY);
+    const mascot = document.getElementById('mascot');
+    if (mascot) mascot.src = 'host-' + HOLIDAY + '.png';
+    // String lights across the top
+    const lights = document.createElement('div');
+    lights.id = 'holiday-lights';
+    lights.setAttribute('aria-hidden', 'true');
+    const colors = HOLIDAY === 'xmas'
+      ? ['#ff3b30', '#ffd60a', '#30d158', '#0a84ff', '#bf5af2']
+      : ['#ffd60a', '#fff3c4', '#bf5af2', '#ff9f0a', '#ffffff'];
+    const n = Math.max(14, Math.floor(window.innerWidth / 42));
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('span');
+      b.className = 'holiday-bulb';
+      b.style.setProperty('--c', colors[i % colors.length]);
+      b.style.animationDelay = (i * 0.17) + 's';
+      lights.appendChild(b);
+    }
+    document.body.appendChild(lights);
+    // Falling snow (Christmas) / gold sparkles (New Year)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cv = document.createElement('canvas');
+    cv.id = 'holiday-snow';
+    cv.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(cv);
+    const ctx = cv.getContext('2d');
+    let W, H;
+    function size() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; }
+    size();
+    window.addEventListener('resize', size);
+    const flakes = [];
+    const COUNT = HOLIDAY === 'xmas' ? 90 : 70;
+    for (let i = 0; i < COUNT; i++) flakes.push({
+      x: Math.random(), y: Math.random(),
+      r: 1 + Math.random() * 2.4,
+      s: 0.0006 + Math.random() * 0.0014,
+      drift: Math.random() * Math.PI * 2,
+      tw: Math.random() * Math.PI * 2
+    });
+    let t = 0;
+    (function frame() {
+      requestAnimationFrame(frame);
+      if (document.hidden) return;
+      t += 0.008;
+      ctx.clearRect(0, 0, W, H);
+      for (const f of flakes) {
+        f.y += f.s;
+        if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+        const x = (f.x + Math.sin(t * 2 + f.drift) * 0.008) * W;
+        const y = f.y * H;
+        const a = HOLIDAY === 'xmas' ? 0.55 : 0.35 + 0.4 * Math.abs(Math.sin(t * 3 + f.tw));
+        ctx.beginPath();
+        ctx.arc(x, y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = HOLIDAY === 'xmas'
+          ? 'rgba(255,255,255,' + a + ')'
+          : 'rgba(255,214,64,' + a + ')';
+        ctx.fill();
+      }
+    })();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupHolidayDecor);
+  } else {
+    setupHolidayDecor();
+  }
   const EPOCH_ISO = '2026-10-16'; // Category rotation start (America/Chicago)
   const QUIZ_EPOCH_ISO = '2026-10-17'; // Official Quiz 1 (trial day Oct 16 wiped)
   const MAX_GUESSES = 15;
@@ -160,7 +242,7 @@
     ROSTER.forEach(n => {
       const b = document.createElement('button');
       b.className = 'name-option';
-      b.innerHTML = `<img src="avatars/${n.toLowerCase()}.webp?v=202611230436" alt="${n}" class="avatar-pick" /><span>${disp(n)}</span>`;
+      b.innerHTML = `<img src="${avatarSrc(n)}" alt="${n}" class="avatar-pick" /><span>${disp(n)}</span>`;
       b.onclick = () => { pendingName = n; $('confirm-name').textContent = disp(n); $('name-confirm').classList.remove('hidden'); };
       opts.appendChild(b);
     });
@@ -751,7 +833,7 @@
         const isTie = isWinner && winners.length > 1;
         const isLoser = sorted.length > 1 && r === sorted[sorted.length - 1] && !isWinner;
         const hat = isTie ? '<span class="avatar-hat">🤝</span>' : isWinner ? '<span class="avatar-hat">👑</span>' : isLoser ? '<span class="avatar-hat">🤡</span>' : '';
-        div.innerHTML = `<span class="who"><span class="avatar-wrap"><img src="avatars/${name.toLowerCase()}.webp?v=202611230436" alt="${escapeHtml(name)}" class="avatar-score" />${hat}</span>${escapeHtml(disp(name))}${r.revealed ? ' (revealed)' : ''}</span>
+        div.innerHTML = `<span class="who"><span class="avatar-wrap"><img src="${avatarSrc(name)}" alt="${escapeHtml(name)}" class="avatar-score" />${hat}</span>${escapeHtml(disp(name))}${r.revealed ? ' (revealed)' : ''}</span>
           <span><span class="sc">${r.score}/10</span> <span class="sub">${r.guesses_used} guesses</span></span>`;
         board.appendChild(div);
       }
@@ -817,7 +899,7 @@
     let html = '<table class="standings"><tr><th>Player</th><th>W</th><th>L</th><th>T</th></tr>';
     for (const n of sorted) {
       const t = table[n];
-      html += `<tr><td><span class="avatar-wrap"><img src="avatars/${n.toLowerCase()}.webp?v=202611230436" alt="${n}" class="avatar-score" /></span><strong>${disp(n)}</strong></td><td>${t.wins}</td><td>${t.losses}</td><td>${t.ties}</td></tr>`;
+      html += `<tr><td><span class="avatar-wrap"><img src="${avatarSrc(n)}" alt="${n}" class="avatar-score" /></span><strong>${disp(n)}</strong></td><td>${t.wins}</td><td>${t.losses}</td><td>${t.ties}</td></tr>`;
     }
     sb.innerHTML = html + '</table><p class="muted">Season ' + curSeason.number + ' · A day counts once all four have played. First to 10 wins closes the season.</p>';
 
@@ -931,7 +1013,7 @@
     ROSTER.forEach(n => {
       const b = document.createElement('button');
       b.className = 'stats-pick' + ((statsPlayer || player) === n ? ' active' : '');
-      b.innerHTML = `<img src="avatars/${n.toLowerCase()}.webp?v=202611230436" alt="${n}" class="avatar-inline" /> ${disp(n)}`;
+      b.innerHTML = `<img src="${avatarSrc(n)}" alt="${n}" class="avatar-inline" /> ${disp(n)}`;
       b.onclick = () => { statsPlayer = n; renderStats(); };
       el.appendChild(b);
     });
@@ -1042,7 +1124,7 @@
 
     board.innerHTML = `
       <div class="stats-hero">
-        <img src="avatars/${target.toLowerCase()}.webp?v=202611230436" alt="${target}" class="stats-avatar" />
+        <img src="${avatarSrc(target)}" alt="${target}" class="stats-avatar" />
         <div>
           <h3>${disp(target)}</h3>
           <p class="muted">${mine.length} games · ${t.wins}W-${t.losses}L-${t.ties}T</p>
@@ -1096,7 +1178,7 @@
       return `
       <div class="topic-card">
         <div class="stats-hero">
-          <img src="avatars/${name.toLowerCase()}.webp?v=202611230436" alt="${name}" class="stats-avatar" />
+          <img src="${avatarSrc(name)}" alt="${name}" class="stats-avatar" />
           <div>
             <h3>${disp(name)}${name === 'Jake' ? ' 👑' : ''}</h3>
             <p class="muted">${games} games</p>
@@ -1153,7 +1235,7 @@
           const emoji = verdict.tied ? '🤝' : '👑';
           const people = winners.map(pid => {
             const name = order.find(n => n.toLowerCase() === pid) || pid;
-            return `<img class="win-av" src="avatars/${pid}.webp?v=202611230436" alt="${escapeHtml(name)}"><span class="win-name">${escapeHtml(disp(name))}</span>`;
+            return `<img class="win-av" src="${avatarSrc(pid)}" alt="${escapeHtml(name)}"><span class="win-name">${escapeHtml(disp(name))}</span>`;
           }).join(' ');
           winnerHtml = `<div class="w"><span class="win-label">${label}</span> ${people} <span class="win-emoji">${emoji}</span></div>`;
         }
@@ -1197,7 +1279,7 @@
       $('player-badge').classList.remove('hidden');
       $('player-name').textContent = disp(player);
       const av = $('player-avatar');
-      av.src = `avatars/${player.toLowerCase()}.webp?v=202611230436`;
+      av.src = avatarSrc(player);
       av.alt = player;
     } else $('player-badge').classList.add('hidden');
   }
