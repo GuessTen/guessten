@@ -161,6 +161,15 @@
       if (!raw) return false;
       const data = JSON.parse(raw);
       if (data.day !== dayISO || !ROSTER.includes(data.player)) return false;
+      // A saved game belonging to someone else never auto-loads on a
+      // device with a remembered identity (2026-12-15 follow-up: a
+      // contaminated Kevin save on Jake's phone reloaded as Kevin on
+      // reopen even after Jake switched back to himself, because the
+      // link guard never covered the storage path). The save is left
+      // untouched — it may be that player's only copy on a shared
+      // device — the picker just asks who's playing instead.
+      const identity = localStorage.getItem('guessten-player');
+      if (identity && ROSTER.includes(identity) && identity !== data.player) return false;
       const byRank = {};
       for (const it of puzzle.cat.items) byRank[it.rank] = it;
       guessed = {};
