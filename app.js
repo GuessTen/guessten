@@ -169,7 +169,12 @@
       // untouched — it may be that player's only copy on a shared
       // device — the picker just asks who's playing instead.
       const identity = localStorage.getItem('guessten-player');
-      if (identity && ROSTER.includes(identity) && identity !== data.player) return false;
+      // No remembered identity yet (pre-2026-12-15 device) also refuses:
+      // the save alone can't prove who this device belongs to — it may
+      // be a contaminated save from someone else's link. The picker
+      // asks once, then confirm-yes restores only the picked player's
+      // own save and remembers them from then on.
+      if (!identity || !ROSTER.includes(identity) || identity !== data.player) return false;
       const byRank = {};
       for (const it of puzzle.cat.items) byRank[it.rank] = it;
       guessed = {};
@@ -196,13 +201,10 @@
     try {
       const id = localStorage.getItem('guessten-player');
       if (id && ROSTER.includes(id)) return id;
-      // Devices from before the identity key existed: the player on the
-      // saved progress (any day) is who has been playing here.
-      const raw = localStorage.getItem('guessten-progress');
-      if (raw) {
-        const data = JSON.parse(raw);
-        if (data && ROSTER.includes(data.player)) return data.player;
-      }
+      // No fallback to the saved progress's player: on a pre-identity
+      // device that save may itself be the contamination (2026-12-15),
+      // so it can't vouch for who this device belongs to. Null here
+      // routes links and saves through the picker, once.
     } catch (e) {}
     return null;
   }
@@ -239,6 +241,7 @@
     rememberIdentity(pl);
     const byRank = {};
     for (const it of puzzle.cat.items) byRank[it.rank] = it;
+    guessed = {};
     (p.get('g') || '').split(',').filter(Boolean).forEach(r => {
       const it = byRank[parseInt(r, 10)];
       if (it) guessed[it.rank] = it;
