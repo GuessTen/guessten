@@ -180,12 +180,54 @@
     try { localStorage.removeItem('guessten-progress'); } catch (e) {}
   }
 
-  function loadFromURL() {
+  // Device identity: who this device belongs to, remembered across days.
+  // A shared game link must never change it (2026-12-15: Jake's phone kept
+  // defaulting to Kevin after loading state baked into a link).
+  function storedIdentity() {
+    try {
+      const id = localStorage.getItem('guessten-player');
+      if (id && ROSTER.includes(id)) return id;
+      // Devices from before the identity key existed: the player on the
+      // saved progress (any day) is who has been playing here.
+      const raw = localStorage.getItem('guessten-progress');
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (data && ROSTER.includes(data.player)) return data.player;
+      }
+    } catch (e) {}
+    return null;
+  }
+  function rememberIdentity(name) {
+    try { localStorage.setItem('guessten-player', name); } catch (e) {}
+  }
+  function stripURLState() {
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  }
+  // URL state waiting on the picker: only restored if the person picking
+  // confirms they are the player named in the link.
+  let pendingURLPlayer = null;
+
+  function loadFromURL(confirmed) {
     const p = new URLSearchParams(location.search);
     if (p.get('day') !== dayISO) return false; // yesterday's state never restores
     const pl = p.get('player');
-    if (pl && ROSTER.includes(pl)) player = pl;
-    else return false;
+    if (!pl || !ROSTER.includes(pl)) return false;
+    const identity = storedIdentity();
+    if (identity && identity !== pl) {
+      // Someone else's link on this device: ignore it entirely so their
+      // identity and guesses never land in this player's slot.
+      stripURLState();
+      return false;
+    }
+    if (!identity && !confirmed) {
+      // Fresh device: don't adopt the link's identity silently. The
+      // picker decides; confirm-yes restores this state only if the
+      // picked name matches the link.
+      pendingURLPlayer = pl;
+      return false;
+    }
+    player = pl;
+    rememberIdentity(pl);
     const byRank = {};
     for (const it of puzzle.cat.items) byRank[it.rank] = it;
     (p.get('g') || '').split(',').filter(Boolean).forEach(r => {
@@ -1290,6 +1332,16 @@
     const picked = pendingName;
     hidePicker();
     $('name-confirm').classList.add('hidden');
+    rememberIdentity(picked);
+    if (pendingURLPlayer) {
+      // A game link brought us here. Restore its state only when the
+      // person who just picked is the player named in the link;
+      // otherwise throw the link state away.
+      const linkPlayer = pendingURLPlayer;
+      pendingURLPlayer = null;
+      if (picked === linkPlayer && loadFromURL(true)) { startGame(); return; }
+      stripURLState();
+    }
     if (picked !== player) {
       // Switching players: clear the previous player's in-memory state so
       // nothing leaks into the new player's slot, then restore the picked
@@ -1310,6 +1362,7 @@
   $('resume-code-btn').onclick = () => $('resume-code-entry').classList.toggle('hidden');
   $('resume-code-go').onclick = () => {
     if (decodeProgress($('resume-code-input').value.trim())) {
+      rememberIdentity(player);
       hidePicker();
       startGame();
     } else alert('That code didn\'t work for today\'s puzzle.');
