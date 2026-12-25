@@ -157,7 +157,7 @@
   }
 
   // Head-to-head: for each pair of players, count days where one beat the other.
-  // Only counts days where both played. Win = higher score, tiebreak fewer guesses.
+  // Only counts days where both played. Win = higher score only; guesses never break a tie (Jake, 2026-12-24).
   function computeHeadToHead(scores) {
     scores = seasonScores(scores, currentSeason(scores));
     const byDay = groupByDay(scores);
@@ -183,9 +183,7 @@
           let result; // 1 = A wins, -1 = B wins, 0 = tie
           if (A.score > B.score) result = 1;
           else if (B.score > A.score) result = -1;
-          else if (A.guesses_used < B.guesses_used) result = 1;
-          else if (B.guesses_used < A.guesses_used) result = -1;
-          else result = 0;
+          else result = 0; // equal score = tie, guesses don't count
           const na = names[i], nb = names[j];
           if (result === 1) { h2h[na][nb].w++; h2h[nb][na].l++; }
           else if (result === -1) { h2h[na][nb].l++; h2h[nb][na].w++; }
@@ -197,7 +195,7 @@
   }
 
   // For one day's rows (needs all 4 to count): returns { winnerIds[], tied: bool }
-  // Best = highest score, tiebreak fewest guesses. A revealed player's earned
+  // Best = highest score only; guesses never break a tie (Jake, 2026-12-24). A revealed player's earned
   // score counts like any other (Jake's ruling, 2026-10-24: "If someone has a
   // higher score and hits reveal that's okay, they still get win") — hitting
   // reveal only ends that player's own game.
@@ -213,14 +211,12 @@
     const pids = Object.keys(byPlayer);
     if (pids.length < 4) return null; // day doesn't count yet
     const pool = pids;
-    let best = -1, bestG = Infinity;
+    let best = -1;
     for (const pid of pool) {
       const r = byPlayer[pid];
-      if (r.score > best || (r.score === best && r.guesses_used < bestG)) {
-        best = r.score; bestG = r.guesses_used;
-      }
+      if (r.score > best) best = r.score;
     }
-    const winners = pool.filter(pid => byPlayer[pid].score === best && byPlayer[pid].guesses_used === bestG);
+    const winners = pool.filter(pid => byPlayer[pid].score === best);
     return { winners, tied: winners.length > 1, rows: byPlayer };
   }
 
