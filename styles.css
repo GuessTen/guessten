@@ -520,7 +520,6 @@ footer a { color: var(--muted); }
   pointer-events: none;
   z-index: 59;
 }
-body.holiday-xmas #mascot-cloud,
-body.holiday-ny #mascot-cloud {
+body[class*="holiday-"] #mascot-cloud {
   filter: drop-shadow(0 0 14px rgba(255, 214, 64, 0.45));
 }
