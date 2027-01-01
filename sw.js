@@ -1,13 +1,13 @@
 // Guessten service worker — cache the app shell for fast loads and offline play
-const CACHE = 'guessten-v202612250318';
+const CACHE = 'guessten-v202701011804';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=202612250318',
-  './app.js?v=202612250318',
-  './config.js?v=202612250318',
-  './categories.js?v=202612250318',
-  './supabase-client.js?v=202612250318',
+  './styles.css?v=202701011804',
+  './app.js?v=202701011804',
+  './config.js?v=202701011804',
+  './categories.js?v=202701011804',
+  './supabase-client.js?v=202701011804',
   './manifest.json',
   './mascot.png',
   './dragon-bg.svg',
