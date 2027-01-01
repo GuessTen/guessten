@@ -9,31 +9,79 @@
   const disp = n => n + (NAME_TAGS[n] || '');
 
   // ---------- Holiday mode (date-gated, America/Chicago) ----------
-  // Christmas: Dec 10-25 (the big one). New Year: Dec 31-Jan 1. Normal otherwise.
-  // Turns itself on and off every year; game data is never touched.
+  // Christmas: Dec 10-25 (the big one). New Year: Dec 31-Jan 1.
+  // Feb cluster: Groundhog Feb 2, Mardi Gras (Easter-47), Valentine's/
+  // Super Bowl (combined when 2nd Sun of Feb is Feb 14, separate otherwise),
+  // Presidents' Day (3rd Mon Feb). Turns itself on/off yearly; game data
+  // is never touched.
+  // SEASON RE-SKIN POINT (Jake, 2027-01-01): if the season ends and a new
+  // season theme lands before a holiday, re-skin that holiday's 5-image set
+  // to the new theme before it goes live. Everything theme-specific lives
+  // in HOLIDAY_MODES below + the avatars/<name>-<asset>.webp / host-<asset>.png
+  // files, so a re-skin is: swap those image files, tweak colors here.
+  const HOLIDAY_MODES = {
+    xmas:       { asset: 'xmas',       bulbs: ['#ff3b30', '#ffd60a', '#30d158', '#0a84ff', '#bf5af2'], particle: '255,255,255', count: 90, snow: true },
+    ny:         { asset: 'ny',         bulbs: ['#ffd60a', '#fff3c4', '#bf5af2', '#ff9f0a', '#ffffff'], particle: '255,214,64', count: 70 },
+    groundhog:  { asset: 'groundhog',  bulbs: ['#ffd60a', '#eaf6ff', '#fff3c4', '#bfe3ff', '#ffffff'], particle: '234,246,255', count: 60 },
+    mardigras:  { asset: 'mardigras',  bulbs: ['#bf5af2', '#ffd60a', '#7d2ae8', '#fff3c4', '#ff9f0a'], particle: '191,90,242', count: 70 },
+    valsb:      { asset: 'valsb',      bulbs: ['#ff2d55', '#ffd60a', '#ff6482', '#ffffff', '#bf5af2'], particle: '255,45,85', count: 70 },
+    // Non-collision years reuse the combined set until separate sets are
+    // built/re-skinned; decor colors still tell the days apart.
+    valentine:  { asset: 'valsb',      bulbs: ['#ff2d55', '#ff6482', '#ffb3c1', '#ffffff', '#bf5af2'], particle: '255,100,130', count: 70 },
+    superbowl:  { asset: 'valsb',      bulbs: ['#ffd60a', '#ffffff', '#ff3b30', '#bf5af2', '#fff3c4'], particle: '255,214,64', count: 70 },
+    presidents: { asset: 'presidents', bulbs: ['#ffd60a', '#ffffff', '#fff3c4', '#ff9f0a', '#eaf6ff'], particle: '255,243,196', count: 60 }
+  };
+  function easterISO(y) { // Anonymous Gregorian computus
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+    const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const mm = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * mm + 114) / 31);
+    const day = ((h + l - 7 * mm + 114) % 31) + 1;
+    return y + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+  }
+  function isoPlusDays(iso, n) {
+    const t = new Date(Date.parse(iso + 'T12:00:00Z') + n * 86400000);
+    return t.toISOString().slice(0, 10);
+  }
+  function nthWeekdayISO(y, month, weekday, n) { // weekday: 0=Sun..6=Sat
+    const first = new Date(Date.UTC(y, month - 1, 1, 12));
+    const offset = (weekday - first.getUTCDay() + 7) % 7;
+    return isoPlusDays(y + '-' + String(month).padStart(2, '0') + '-01', offset + (n - 1) * 7);
+  }
   function holidayModeFor(iso) {
-    const m = +iso.slice(5, 7), d = +iso.slice(8, 10);
+    const y = +iso.slice(0, 4), m = +iso.slice(5, 7), d = +iso.slice(8, 10);
     if (m === 12 && d >= 10 && d <= 25) return 'xmas';
     if ((m === 12 && d === 31) || (m === 1 && d === 1)) return 'ny';
+    if (m === 2 && d === 2) return 'groundhog';
+    if (iso === isoPlusDays(easterISO(y), -47)) return 'mardigras'; // Fat Tuesday
+    const superBowl = nthWeekdayISO(y, 2, 0, 2); // 2nd Sunday of February
+    if (superBowl === y + '-02-14') { if (m === 2 && d === 14) return 'valsb'; }
+    else {
+      if (iso === superBowl) return 'superbowl';
+      if (m === 2 && d === 14) return 'valentine';
+    }
+    if (iso === nthWeekdayISO(y, 2, 1, 3)) return 'presidents'; // 3rd Monday of February
     return '';
   }
   const HOLIDAY = holidayModeFor(chicagoTodayISO());
+  const HOLIDAY_CFG = HOLIDAY_MODES[HOLIDAY] || null;
   function avatarSrc(name) {
     const base = String(name).toLowerCase();
-    return 'avatars/' + base + (HOLIDAY ? '-' + HOLIDAY : '') + '.webp?v=202611230436';
+    return 'avatars/' + base + (HOLIDAY_CFG ? '-' + HOLIDAY_CFG.asset : '') + '.webp?v=202611230436';
   }
   function setupHolidayDecor() {
     if (!HOLIDAY) return;
     document.body.classList.add('holiday-' + HOLIDAY);
     const mascot = document.getElementById('mascot');
-    if (mascot) mascot.src = 'host-' + HOLIDAY + '.png';
+    if (mascot) mascot.src = 'host-' + HOLIDAY_CFG.asset + '.png';
     // String lights across the top
     const lights = document.createElement('div');
     lights.id = 'holiday-lights';
     lights.setAttribute('aria-hidden', 'true');
-    const colors = HOLIDAY === 'xmas'
-      ? ['#ff3b30', '#ffd60a', '#30d158', '#0a84ff', '#bf5af2']
-      : ['#ffd60a', '#fff3c4', '#bf5af2', '#ff9f0a', '#ffffff'];
+    const colors = HOLIDAY_CFG.bulbs;
     const n = Math.max(14, Math.floor(window.innerWidth / 42));
     for (let i = 0; i < n; i++) {
       const b = document.createElement('span');
@@ -55,7 +103,7 @@
     size();
     window.addEventListener('resize', size);
     const flakes = [];
-    const COUNT = HOLIDAY === 'xmas' ? 90 : 70;
+    const COUNT = HOLIDAY_CFG.count;
     for (let i = 0; i < COUNT; i++) flakes.push({
       x: Math.random(), y: Math.random(),
       r: 1 + Math.random() * 2.4,
@@ -74,12 +122,10 @@
         if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
         const x = (f.x + Math.sin(t * 2 + f.drift) * 0.008) * W;
         const y = f.y * H;
-        const a = HOLIDAY === 'xmas' ? 0.55 : 0.35 + 0.4 * Math.abs(Math.sin(t * 3 + f.tw));
+        const a = HOLIDAY_CFG.snow ? 0.55 : 0.35 + 0.4 * Math.abs(Math.sin(t * 3 + f.tw));
         ctx.beginPath();
         ctx.arc(x, y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = HOLIDAY === 'xmas'
-          ? 'rgba(255,255,255,' + a + ')'
-          : 'rgba(255,214,64,' + a + ')';
+        ctx.fillStyle = 'rgba(' + HOLIDAY_CFG.particle + ',' + a + ')';
         ctx.fill();
       }
     })();
